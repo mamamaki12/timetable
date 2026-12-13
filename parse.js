@@ -18,7 +18,8 @@ export function parseSlots(text) {
   const t = toHalf(text);
   const out = [];
   const seen = new Set();
-  const re = /([月火水木金土])(?:曜日?)?\s*[/:：]?\s*(?:第\s*)?([1-7](?:\s*(?:[-~〜～・,、]|から)\s*[1-7])*)\s*(?:時限|限|講時)?/g;
+  const re =
+    /([月火水木金土])(?:曜日?)?\s*[/:：]?\s*(?:第\s*)?([1-7](?:\s*(?:[-~〜～・,、]|から)\s*[1-7])*)\s*(?:時限|限|講時)?/g;
   for (const m of t.matchAll(re)) {
     const d = DAYS.indexOf(m[1]);
     const nums = [];
@@ -27,7 +28,10 @@ export function parseSlots(text) {
       const n = Number(parts[i]);
       if (Number.isNaN(n)) continue;
       const prev = parts[i - 1];
-      if ((prev === '-' || prev === '~' || prev === '〜' || prev === '～' || prev === 'から') && nums.length) {
+      if (
+        (prev === '-' || prev === '~' || prev === '〜' || prev === '～' || prev === 'から') &&
+        nums.length
+      ) {
         const from = nums[nums.length - 1];
         for (let p = from + 1; p <= n; p++) nums.push(p);
       } else {
@@ -74,22 +78,31 @@ const LABELS = [
 ];
 
 function cleanLabel(k) {
-  return toHalf(k).replace(/[\s:：*＊※【】[\]]/g, '').trim();
+  return toHalf(k)
+    .replace(/[\s:：*＊※【】[\]]/g, '')
+    .trim();
 }
 
 function cleanValue(v) {
-  return String(v ?? '').replace(/\s+/g, ' ').trim();
+  return String(v ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 // 貼り付けられた文字から「見出し→値」の組を作る（「見出し<TAB>値」「見出し：値」「見出し の次の行が値」）
 export function pairsFromText(text) {
-  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim());
+  const lines = String(text ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim());
   const pairs = [];
   const isLabel = (s) => LABELS.some(([, re]) => re.test(cleanLabel(s)));
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!line) continue;
-    const tab = line.split('\t').map((s) => s.trim()).filter(Boolean);
+    const tab = line
+      .split('\t')
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (tab.length >= 2) {
       // 「見出し 値 見出し 値」のように1行に並ぶ表にも対応する
       for (let j = 0; j + 1 < tab.length; j++) {
@@ -133,11 +146,17 @@ export function slotsFromDayTime(days, times) {
   return { slots, ambiguous: false };
 }
 
-const splitList = (v) => String(v || '').split(/[\s,、・／/]+/).filter(Boolean);
+const splitList = (v) =>
+  String(v || '')
+    .split(/[\s,、・／/]+/)
+    .filter(Boolean);
 
 // 鹿大シラバス検索の詳しいページでは、科目名は表の上の見出し（「＜検索キー＞」の前、英語名の上）
 function nameFromHeading(text) {
-  const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const i = lines.findIndex((l) => /^[<＜]\s*検索キー\s*[>＞]$/.test(l));
   if (i < 0) return '';
   for (let j = i - 1; j >= 0 && j >= i - 4; j--) {
@@ -151,7 +170,10 @@ function nameFromHeading(text) {
 // ページの題名から科目名らしいところを取り出す
 function nameFromTitle(title) {
   const t = cleanValue(title)
-    .replace(/鹿児島大学|シラバス(?:検索|参照|照会|詳細)?|Kagoshima\s*U(?:niversity)?|Syllabus/gi, '')
+    .replace(
+      /鹿児島大学|シラバス(?:検索|参照|照会|詳細)?|Kagoshima\s*U(?:niversity)?|Syllabus/gi,
+      '',
+    )
     .replace(/^[\s\-|｜:：]+|[\s\-|｜:：]+$/g, '')
     .trim();
   return t.length >= 2 && t.length <= 60 ? t : '';
@@ -163,7 +185,10 @@ export function kadaiUrl(url) {
   try {
     const u = new URL(String(url || '').trim());
     const host = u.hostname.toLowerCase();
-    return /^https?:$/.test(u.protocol) && (host === 'kagoshima-u.ac.jp' || host.endsWith('.kagoshima-u.ac.jp')) ? u.href : '';
+    return /^https?:$/.test(u.protocol) &&
+      (host === 'kagoshima-u.ac.jp' || host.endsWith('.kagoshima-u.ac.jp'))
+      ? u.href
+      : '';
   } catch {
     return '';
   }
@@ -198,7 +223,11 @@ export function extractCourse(pairs, { title = '', url = '', text = '' } = {}) {
   if (found.name) course.name = found.name.replace(/\s*[(（][A-Za-z][^)）]*[)）]\s*$/, '');
   else if (nameFromHeading(text)) course.name = nameFromHeading(text);
   else if (nameFromTitle(title)) course.name = nameFromTitle(title);
-  if (found.teacher) course.teacher = found.teacher.replace(/[（(]代表者?[）)]/g, '').trim().replace(/[、,]\s*/g, '・');
+  if (found.teacher)
+    course.teacher = found.teacher
+      .replace(/[（(]代表者?[）)]/g, '')
+      .trim()
+      .replace(/[、,]\s*/g, '・');
   if (found.room) course.room = found.room;
   if (found.code) course.code = toHalf(found.code).replace(/\s/g, '');
   if (found.credits) {
@@ -206,7 +235,12 @@ export function extractCourse(pairs, { title = '', url = '', text = '' } = {}) {
     if (n) course.credits = Number(n[0]);
   }
   if (found.category) course.category = found.category;
-  if (found.dept) course.category = /共通教育/.test(found.dept) ? '共通教育' : /教職|教師教育/.test(found.dept) ? '教職' : '専門';
+  if (found.dept)
+    course.category = /共通教育/.test(found.dept)
+      ? '共通教育'
+      : /教職|教師教育/.test(found.dept)
+        ? '教職'
+        : '専門';
   if (found.sessions) {
     const n = toHalf(found.sessions).match(/\d+/);
     if (n) course.sessions = Number(n[0]);
@@ -222,12 +256,14 @@ export function extractCourse(pairs, { title = '', url = '', text = '' } = {}) {
   }
   const termText = found.term || '';
   if (!slots.length && termText) slots = parseSlots(termText);
-  if (!slots.length && !course.slotNote && text && !(found.day || found.time)) slots = parseSlots(text.slice(0, 3000)).slice(0, 4);
+  if (!slots.length && !course.slotNote && text && !(found.day || found.time))
+    slots = parseSlots(text.slice(0, 3000)).slice(0, 4);
   if (slots.length) course.slots = slots;
 
   const term = parseTerm(termText) || (found.slots ? parseTerm(found.slots) : '');
   if (term) course.term = term;
-  if (/集中/.test(found.slots || '') || course.term === '集中' || /集中/.test(found.day || '')) course.term = '集中';
+  if (/集中/.test(found.slots || '') || course.term === '集中' || /集中/.test(found.day || ''))
+    course.term = '集中';
 
   if (found.year) {
     const y = toHalf(found.year).match(/20\d\d/);
@@ -241,13 +277,24 @@ export function extractCourse(pairs, { title = '', url = '', text = '' } = {}) {
 export function courseFromKadai(k, url = '') {
   const course = {};
   if (k.n) course.name = String(k.n).trim();
-  const teachers = [k.t, k.ct].map((t) => String(t || '').replace(/[（(]代表者?[）)]/g, '').trim()).filter(Boolean);
+  const teachers = [k.t, k.ct]
+    .map((t) =>
+      String(t || '')
+        .replace(/[（(]代表者?[）)]/g, '')
+        .trim(),
+    )
+    .filter(Boolean);
   if (teachers.length) course.teacher = teachers.join('・').replace(/\s*[、,]\s*/g, '・');
   const cr = toHalf(k.c).match(/\d+(?:\.\d+)?/);
   if (cr) course.credits = Number(cr[0]);
   const ls = toHalf(k.l).match(/\d+/);
   if (ls) course.sessions = Number(ls[0]);
-  if (k.dep) course.category = /共通教育/.test(k.dep) ? '共通教育' : /教師教育/.test(k.dep) ? '教職' : '専門';
+  if (k.dep)
+    course.category = /共通教育/.test(k.dep)
+      ? '共通教育'
+      : /教師教育/.test(k.dep)
+        ? '教職'
+        : '専門';
   const term = parseTerm(`${k.s || ''} ${k.tm || ''}`);
   if (term) course.term = term;
   const days = (k.d || []).map(String);
@@ -272,7 +319,11 @@ export function decodeImport(hash) {
   try {
     const data = JSON.parse(decodeURIComponent(m[1]));
     if (data.k) return courseFromKadai(data.k, data.u || '');
-    return extractCourse(data.p || [], { title: data.t || '', url: data.u || '', text: data.x || '' });
+    return extractCourse(data.p || [], {
+      title: data.t || '',
+      url: data.u || '',
+      text: data.x || '',
+    });
   } catch {
     return null;
   }
