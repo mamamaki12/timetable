@@ -8,18 +8,23 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DUE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/;
 
-export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const uid = () =>
+  Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const isWebUrl = (u) => /^https?:\/\//i.test(String(u || '').trim());
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // 文字（数は文字にする）。それ以外は空
-const str = (v) => (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+const str = (v) =>
+  typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
 // min〜max の数（"2026" のような文字も受け取る）。当てはまらなければ null
 const num = (v, min, max) => {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
   return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
-const int = (v, min, max) => { const n = num(v, min, max); return Number.isInteger(n) ? n : null; };
+const int = (v, min, max) => {
+  const n = num(v, min, max);
+  return Number.isInteger(n) ? n : null;
+};
 // 「8:50」「08:50」→「08:50」。時刻でなければ null
 const hm = (v) => {
   const m = typeof v === 'string' && v.match(/^(\d{1,2}):(\d{2})$/);
@@ -48,7 +53,12 @@ function cleanTasks(list) {
     if (!isObj(t)) continue;
     const id = typeof t.id === 'string' && ID.test(t.id) && !seen.has(t.id) ? t.id : uid();
     seen.add(id);
-    out.push({ id, title: str(t.title), due: typeof t.due === 'string' && DUE.test(t.due) ? t.due : '', done: t.done === true });
+    out.push({
+      id,
+      title: str(t.title),
+      due: typeof t.due === 'string' && DUE.test(t.due) ? t.due : '',
+      done: t.done === true,
+    });
   }
   return out;
 }
@@ -56,7 +66,10 @@ function cleanTasks(list) {
 function cleanCourse(c, fallback) {
   const course = {
     id: c.id,
-    name: str(c.name), teacher: str(c.teacher), room: str(c.room), code: str(c.code),
+    name: str(c.name),
+    teacher: str(c.teacher),
+    room: str(c.room),
+    code: str(c.code),
     credits: num(c.credits, 0, 999) ?? '',
     category: str(c.category),
     syllabus: isWebUrl(c.syllabus) ? str(c.syllabus).trim() : '',
@@ -91,10 +104,14 @@ export function sanitizeState(raw, { cur, periods }) {
   // 学部（dept）があるかどうかで、前から使っている人かを見分けるので、無いときは入れない
   for (const k of ['dept', 'prog', 'grade']) if (s[k] !== undefined) settings[k] = str(s[k]);
   if (s.welcomed === true) settings.welcomed = true;
-  if (typeof s.lastExport === 'string' && !Number.isNaN(Date.parse(s.lastExport))) settings.lastExport = s.lastExport;
+  if (typeof s.lastExport === 'string' && !Number.isNaN(Date.parse(s.lastExport)))
+    settings.lastExport = s.lastExport;
 
   const v = isObj(r.view) ? r.view : {};
-  const view = { year: int(v.year, 2000, 2100) ?? cur.year, term: VIEW_TERMS.includes(v.term) ? v.term : cur.term };
+  const view = {
+    year: int(v.year, 2000, 2100) ?? cur.year,
+    term: VIEW_TERMS.includes(v.term) ? v.term : cur.term,
+  };
 
   const seen = new Set();
   const courses = [];
